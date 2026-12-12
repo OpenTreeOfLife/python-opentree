@@ -197,10 +197,14 @@ class WebServiceRunMode(Enum):
     CURL_ON_EXIT = 3
 
 
+DEFAULT_TIMEOUT = (10, 300)
+
+
 class WebServiceWrapper(object):
-    def __init__(self, api_endpoint, run_mode=WebServiceRunMode.RUN):
+    def __init__(self, api_endpoint, run_mode=WebServiceRunMode.RUN, timeout=DEFAULT_TIMEOUT):
         self._session = requests.Session()  # added session 
         self._run_mode = run_mode
+        self._timeout = timeout
         self._generate_curl = run_mode in [WebServiceRunMode.CURL, WebServiceRunMode.CURL_ON_EXIT]
         self._perform_ws_calls = run_mode != WebServiceRunMode.CURL
         if api_endpoint == 'production':
@@ -285,11 +289,14 @@ class WebServiceWrapper(object):
         try:
             if data:
                 if http_method.upper() == 'GET':
-                    resp = self._session.get(url, headers=headers, params=data, allow_redirects=True)
+                    resp = self._session.get(url, headers=headers, params=data, allow_redirects=True,
+                                             timeout=self._timeout)
                 else:
-                    resp = self._session.request(http_method, url, headers=headers, data=json.dumps(data), allow_redirects=True)
+                    resp = self._session.request(http_method, url, headers=headers, data=json.dumps(data),
+                                                 allow_redirects=True, timeout=self._timeout)
             else:
-                resp = self._session.request(http_method, url, headers=headers, allow_redirects=True)
+                resp = self._session.request(http_method, url, headers=headers, allow_redirects=True,
+                                             timeout=self._timeout)
             rec._response_obj = resp
             logging.debug('Sent {} to {}'.format(http_method, resp.url))
             return rec

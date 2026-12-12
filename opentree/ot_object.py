@@ -2,7 +2,8 @@
 #!/usr/bin/env python3
 import sys
 import os
-from .ws_wrapper import (OTWebServicesError,
+from .ws_wrapper import (DEFAULT_TIMEOUT,
+                         OTWebServicesError,
                          WebServiceRunMode,
                          )
 from .ot_ws_wrapper import OTWebServiceWrapper
@@ -17,8 +18,8 @@ class FilesServerWrapper(OTWebServiceWrapper):
     """
     This class provides a mid-level wrapper for interaction with OT web services and data.
     """
-    def __init__(self, api_endpoint=FILES_SERVER_URL, run_mode=WebServiceRunMode.RUN):
-        super(FilesServerWrapper, self).__init__(api_endpoint=api_endpoint, run_mode=run_mode)
+    def __init__(self, api_endpoint=FILES_SERVER_URL, run_mode=WebServiceRunMode.RUN, timeout=DEFAULT_TIMEOUT):
+        super(FilesServerWrapper, self).__init__(api_endpoint=api_endpoint, run_mode=run_mode, timeout=timeout)
 
     def get_subproblem_scaffold_tree(self, synth_id):
         url_frag = 'synthesis/{s}/{s}/subproblems/subproblems-scaffold-only.tre'.format(s=synth_id)
@@ -61,29 +62,34 @@ class OpenTree(object):
     This class provides a high-level wrapper for interaction with OT web services and data.
     The method names are intended to be clear to a wide variety of users, rather than
     necessarily matching the API calls directly.
+
+    `timeout` is passed to `requests` for every call. It takes a number of seconds,
+    a (connect, read) pair, or None to wait for the server without limit.
     """
 
-    def __init__(self, api_endpoint='production', run_mode=WebServiceRunMode.RUN):
+    def __init__(self, api_endpoint='production', run_mode=WebServiceRunMode.RUN, timeout=DEFAULT_TIMEOUT):
         global _default_api_endpoint, _default_run_mode
         if _default_api_endpoint is None:
             _default_api_endpoint = api_endpoint
             _default_run_mode = run_mode
         self._api_endpoint = api_endpoint
         self._run_mode = run_mode
+        self._timeout = timeout
         self._ws = None
         self._files_server = None
 
     @property
     def files_server(self):
         if self._files_server is None:
-            self._files_server = FilesServerWrapper(run_mode=self._run_mode)
+            self._files_server = FilesServerWrapper(run_mode=self._run_mode, timeout=self._timeout)
         return self._files_server
 
     @property
     def ws(self):
         if self._ws is None:
             self._ws = OTWebServiceWrapper(api_endpoint=self._api_endpoint,
-                                           run_mode=self._run_mode)
+                                           run_mode=self._run_mode,
+                                           timeout=self._timeout)
         return self._ws
 
     def get_subproblem_scaffold_tree(self, synth_id):
