@@ -2,7 +2,8 @@
 # Class for direct mapping between Open Tree API -> python object
 
 from .object_conversion import get_object_converter
-from .ws_wrapper import (WebServiceRunMode,
+from .ws_wrapper import (DEFAULT_TIMEOUT,
+                         WebServiceRunMode,
                          WebServiceWrapper,
                          )
 from datetime import datetime
@@ -17,8 +18,8 @@ class OTWebServiceWrapper(WebServiceWrapper):
     and conversion of the returned JSON to more usable objects.
     """
 
-    def __init__(self, api_endpoint, run_mode=WebServiceRunMode.RUN):
-        WebServiceWrapper.__init__(self, api_endpoint, run_mode=run_mode)
+    def __init__(self, api_endpoint, run_mode=WebServiceRunMode.RUN, timeout=DEFAULT_TIMEOUT):
+        WebServiceWrapper.__init__(self, api_endpoint, run_mode=run_mode, timeout=timeout)
         self.to_object_converter = get_object_converter('dendropy')
 
     def _one_and_only_one(self, api_method, param_dict):
